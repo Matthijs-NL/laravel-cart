@@ -4,13 +4,17 @@ on:
     push:
     pull_request:
 
+# Commits style fixes back to the branch.
+permissions:
+    contents: write
+
 jobs:
     lint:
         runs-on: ubuntu-latest
 
         steps:
             -   name: Checkout code
-                uses: actions/checkout@v2
+                uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     fetch-depth: 0  # Fetch all history for all branches
 

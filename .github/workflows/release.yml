@@ -3,9 +3,16 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   release:
-    uses: Matthijs-NL/general-workflows/.github/workflows/semantic-release.yml@main
+    # Pushes the tag and writes the GitHub release.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: Matthijs-NL/general-workflows/.github/workflows/semantic-release.yml@4279e8d715e0a600b97ce974ef5eda8e746f49b0 # general-workflows main
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
-      config_pat: ${{ secrets.WORKFLOWS_PAT }}
