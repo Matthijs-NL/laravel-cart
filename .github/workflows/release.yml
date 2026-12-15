@@ -1,4 +1,10 @@
 name: Release
+
+# Tags a release and writes GitHub release notes from the conventional commits
+# on main. This is the hardened job from Matthijs-NL/general-workflows
+# (semantic-release.yml at 4279e8d), copied in because this repository is
+# public and cannot call workflows from that private repository.
+
 on:
   push:
     branches: [main]
@@ -8,11 +14,44 @@ permissions:
 
 jobs:
   release:
-    # Pushes the tag and writes the GitHub release.
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    uses: Matthijs-NL/general-workflows/.github/workflows/semantic-release.yml@4279e8d715e0a600b97ce974ef5eda8e746f49b0 # general-workflows main
-    secrets:
-      token: ${{ secrets.GITHUB_TOKEN }}
+    concurrency:
+      group: release-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      SEMANTIC_RELEASE_VERSION: 24.2.9
+      # Its dependencies resolve as of this date, so a freshly published
+      # (possibly compromised) transitive version is never picked up.
+      NPM_BEFORE: '2026-12-01'
+    steps:
+      # Default persist-credentials: semantic-release pushes the tag with this
+      # job's token.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # Installed outside the repository, with install scripts off.
+      - name: Install semantic-release
+        run: |
+          npm install --prefix "$RUNNER_TEMP/semantic-release" --no-save --ignore-scripts --no-audit --no-fund \
+            --before "$NPM_BEFORE" "semantic-release@${SEMANTIC_RELEASE_VERSION}"
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/semantic-release/node_modules/.bin/semantic-release" \
+            --branches main \
+            --plugins @semantic-release/commit-analyzer,@semantic-release/release-notes-generator,@semantic-release/github
